@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:">
+<title>Local PDF Editor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="empty">
+<header>
+  <div class="row">
+    <button data-cmd="open">Open</button>
+    <button data-cmd="save" data-doc>Save</button>
+    <button data-cmd="saveAs" data-doc>Save as</button>
+    <span class="sep"></span>
+    <button data-cmd="undo" id="undo" data-doc>Undo</button>
+    <button data-cmd="redo" id="redo" data-doc>Redo</button>
+    <span class="sep"></span>
+    <button data-cmd="zoomOut" data-doc aria-label="Zoom out">−</button>
+    <button data-cmd="fit" data-doc id="zoom" title="Fit width">100%</button>
+    <button data-cmd="zoomIn" data-doc aria-label="Zoom in">+</button>
+    <span class="grow"></span>
+    <form id="find">
+      <input id="query" type="search" placeholder="Find text" aria-label="Find text" data-doc>
+      <span id="hits" role="status"></span>
+      <button type="button" id="prev" aria-label="Previous match" hidden>↑</button>
+      <button type="button" id="next" aria-label="Next match" hidden>↓</button>
+      <button type="button" id="markAll" hidden>Mark all for redaction</button>
+    </form>
+  </div>
+  <div class="row" id="tools" role="toolbar" aria-label="Tools">
+    <button data-tool="select" data-doc title="Select text, move items, fill in forms">Select</button>
+    <button data-tool="text" data-doc>Add text</button>
+    <button data-tool="highlight" data-doc>Highlight</button>
+    <button data-tool="draw" data-doc>Draw</button>
+    <button data-tool="box" data-doc>Box</button>
+    <button data-tool="image" data-doc>Image</button>
+    <button data-tool="sign" data-doc>Sign</button>
+    <span class="sep"></span>
+    <button data-tool="redact" data-doc>Redact</button>
+    <button data-cmd="apply" id="apply" class="danger" hidden></button>
+    <span class="sep"></span>
+    <button data-cmd="ocr" data-doc title="Make scanned pages searchable">Recognize text</button>
+    <span class="grow"></span>
+    <span id="options">
+      <span id="colors" role="group" aria-label="Color"></span>
+      <label id="sizeWrap"><span id="sizeName">Size</span> <input id="size" type="number" min="1" max="96"></label>
+    </span>
+  </div>
+</header>
+<main>
+  <aside aria-label="Pages">
+    <ol id="thumbs"></ol>
+    <div id="pageTools">
+      <button data-cmd="rotateLeft" data-doc title="Rotate left">Rotate ↺</button>
+      <button data-cmd="rotateRight" data-doc title="Rotate right">Rotate ↻</button>
+      <button data-cmd="insert" data-doc title="Add pages from PDFs or images after the selected page">Insert</button>
+      <button data-cmd="extract" data-doc title="Save the selected pages as a new PDF">Extract</button>
+      <button data-cmd="split" data-doc title="Split into several PDFs">Split</button>
+      <button data-cmd="deletePages" data-doc title="Delete the selected pages">Delete</button>
+    </div>
+  </aside>
+  <section id="view" tabindex="-1">
+    <div id="pages"></div>
+    <div id="welcome">
+      <h1>Open a PDF to start editing</h1>
+      <p>Drop a file here, or choose one. Files stay on this computer.</p>
+      <button data-cmd="open" class="primary">Open a PDF</button>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="dialog"><form method="dialog"></form></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

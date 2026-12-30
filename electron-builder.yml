@@ -1,0 +1,38 @@
+appId: local.pdf.editor
+productName: Local PDF Editor
+directories: { output: release }
+# Ship only the parts of the libraries the app loads.
+files:
+  - src/**
+  - package.json
+  - LICENSE*
+  - '!node_modules/**/*'
+  - node_modules/mupdf/dist/mupdf.js
+  - node_modules/mupdf/dist/mupdf-wasm.js
+  - node_modules/mupdf/dist/mupdf-wasm.wasm
+  - node_modules/mupdf/{package.json,LICENSE*,COPYING*}
+  - node_modules/tesseract.js/dist/{tesseract.esm.min.js,worker.min.js,*.LICENSE.txt}
+  - node_modules/tesseract.js/{package.json,LICENSE*}
+  - node_modules/tesseract.js-core/{package.json,LICENSE*}
+  - node_modules/tesseract.js-core/*-lstm.wasm.js
+  - node_modules/@tesseract.js-data/eng/package.json
+  - node_modules/@tesseract.js-data/eng/4.0.0_best_int/*
+electronLanguages: [en-US, en]
+fileAssociations: [{ ext: pdf, name: PDF document, role: Editor, rank: Alternate }]
+win:
+  target: [{ target: nsis, arch: [x64] }, { target: portable, arch: [x64] }]
+portable:
+  artifactName: Local-PDF-Editor-Portable-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Local-PDF-Editor-Setup-${version}.${ext}
+mac:
+  target: [{ target: dmg, arch: [arm64, x64] }]
+  category: public.app-category.productivity
+  identity: '-' # Ad hoc signature: free, and Apple silicon refuses to run unsigned apps.
+  hardenedRuntime: false
+dmg:
+  artifactName: Local-PDF-Editor-${version}-${arch}.${ext}
+linux: { target: dir }

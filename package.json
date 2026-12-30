@@ -1,0 +1,27 @@
+{
+  "name": "local-pdf-editor",
+  "version": "1.0.0",
+  "description": "Offline PDF editor",
+  "main": "src/main/main.js",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "electron .",
+    "e2e": "node test/e2e.mjs",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "keywords": [],
+  "author": "Local PDF Editor",
+  "license": "AGPL-3.0-or-later",
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "mupdf": "^1.28.6",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "type": "module"
+}

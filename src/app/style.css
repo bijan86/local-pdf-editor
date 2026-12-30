@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light dark;
+  --bar: light-dark(#fbfbfa, #26282b); --desk: light-dark(#dfe2e4, #17181a); --line: light-dark(#cfd3d6, #3b3e42);
+  --ink: light-dark(#1d2226, #e9ebec); --soft: light-dark(#59636b, #a5adb3); --hover: light-dark(#e9ecee, #34373b);
+  --accent: light-dark(#0b6374, #63c0d2); --on-accent: light-dark(#fff, #0c1a1d); --danger: light-dark(#b3261e, #ff9c92);
+  font: 13px/1.4 system-ui, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; color: var(--ink); background: var(--desk); overflow: hidden }
+button, input, select { font: inherit; color: inherit }
+button { border: 1px solid transparent; background: none; padding: 5px 10px; border-radius: 6px; white-space: nowrap }
+button:hover:not(:disabled) { background: var(--hover) }
+button:disabled { opacity: .4 }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+button.primary, button[aria-pressed=true] { background: var(--accent) !important; color: var(--on-accent) }
+button.danger { color: var(--danger); border-color: currentColor; font-weight: 600 }
+header { background: var(--bar); border-bottom: 1px solid var(--line) }
+.row { display: flex; align-items: center; gap: 2px; padding: 5px 10px; min-height: 40px }
+.row + .row { border-top: 1px solid var(--line) }
+.sep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; flex: none }
+.grow { flex: 1 }
+#zoom { min-width: 56px; font-variant-numeric: tabular-nums }
+#find { display: flex; align-items: center; gap: 4px }
+input[type=search], input[type=number], input[type=password], dialog input[type=text] { background: light-dark(#fff, #1b1d1f); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px }
+#query { width: 170px }
+#hits { color: var(--soft); font-variant-numeric: tabular-nums }
+#size { width: 58px }
+#options, #colors { display: flex; align-items: center; gap: 6px }
+#colors button { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid #0004 }
+#colors button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--bar), 0 0 0 4px var(--accent); background: var(--c) !important }
+main { flex: 1; display: flex; min-height: 0 }
+aside { width: 196px; background: var(--bar); border-right: 1px solid var(--line); display: flex; flex-direction: column }
+#thumbs { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 10px 0; user-select: none }
+#thumbs li { padding: 6px 0 4px; text-align: center; color: var(--soft); border-block: 2px solid transparent; font-variant-numeric: tabular-nums }
+#thumbs li.sel { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--ink) }
+#thumbs li.before { border-top-color: var(--accent) } #thumbs li.after { border-bottom-color: var(--accent) }
+#thumbs canvas { display: block; margin: 0 auto 3px; background: #fff; box-shadow: 0 0 0 1px var(--line) }
+#pageTools { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 6px; border-top: 1px solid var(--line) }
+#view { flex: 1; overflow: auto; position: relative; outline: none }
+#pages { padding: 20px; width: max-content; min-width: 100% }
+.empty #pages, .empty aside, body:not(.empty) #welcome { display: none }
+#welcome { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center }
+#welcome h1 { font-size: 22px; font-weight: 600; margin: 0 } #welcome p { color: var(--soft); margin: 6px 0 18px }
+.page { position: relative; margin: 0 auto 18px; background: #fff; box-shadow: 0 1px 4px #0004; touch-action: none }
+.page > canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.over { position: absolute; inset: 0; user-select: none }
+[data-mode=select] .over { cursor: text } [data-mode=highlight] .over { cursor: text }
+[data-mode=draw] .over, [data-mode=box] .over, [data-mode=redact] .over, [data-mode=place] .over, [data-mode=text] .over { cursor: crosshair }
+.over > * { position: absolute }
+.quad { background: #3b8ad955; pointer-events: none } .quad.hit { background: #ffc40066 } .quad.current { background: #ff8a0099 }
+.rubber { border: 1.5px solid var(--accent); pointer-events: none } .rubber.redact { background: #0009; border-color: #000 }
+.annot { cursor: move } .annot:hover { outline: 1px dashed #0b6374 }
+.annot.sel { outline: 1.5px solid #0b6374 }
+.grip { position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; background: #fff; border: 2px solid #0b6374; border-radius: 50%; cursor: nwse-resize }
+.del { position: absolute; right: -4px; top: -32px; background: #b3261e !important; color: #fff; padding: 3px 9px; font-size: 12px }
+svg.live { inset: 0; width: 100%; height: 100%; pointer-events: none }
+.field { border: 0; margin: 0; padding: 0 2px; border-radius: 0; background: #3b8ad91f; color: transparent; font-family: Helvetica, Arial, sans-serif; resize: none }
+.field:hover { background: #3b8ad933 }
+.field:is(input, textarea):focus { background: #fff; color: #000 }
+select.field { opacity: 0 }
+.field:disabled { pointer-events: none; background: none }
+textarea.note { border: 1.5px solid #0b6374; background: #ffffffe6; padding: 0; margin: 0; font-family: Helvetica, Arial, sans-serif; line-height: 1.2; resize: none; overflow: hidden; white-space: pre; field-sizing: content; min-width: 60px; user-select: text; border-radius: 0; outline: none }
+#toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: 560px; background: #1d2226; color: #fff; padding: 9px 16px; border-radius: 8px; opacity: 0; transition: opacity .15s; pointer-events: none }
+#toast.on { opacity: 1 }
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--bar); color: var(--ink); padding: 20px; width: 460px; box-shadow: 0 12px 40px #0006 }
+dialog::backdrop { background: #0006 }
+dialog h2 { margin: 0 0 6px; font-size: 17px } dialog p { margin: 0 0 12px; color: var(--soft) }
+dialog label { display: flex; gap: 8px; margin: 10px 0; align-items: baseline } dialog input[type=password] { width: 100% } dialog input[type=number] { width: 70px }
+dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 18px 0 0; padding: 0 }
+dialog menu button { border-color: var(--line) }
+#pad { width: 100%; height: 160px; background: #fff; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair }
+progress { width: 100%; accent-color: var(--accent) }
+@media (prefers-reduced-motion: reduce) { #toast { transition: none } }
