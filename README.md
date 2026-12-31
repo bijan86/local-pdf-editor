@@ -17,12 +17,20 @@ You need a Mac with an Apple chip (M1 or newer). To check, click the Apple menu 
 
 ### If your Mac says it can't open the app
 
-This is expected the first time. The app is free and doesn't have a paid Apple signature, so your Mac asks you to confirm.
+You will probably see this warning the first time you open the app:
 
-1. Click **Done** (not "Move to Trash").
-2. Open **System Settings**, then **Privacy & Security**.
-3. Scroll down to the message about Local PDF Editor and click **Open Anyway**.
-4. Confirm. You should only need to do this once.
+<img src="docs/security-warning.png" width="280" alt="Mac warning that says Local PDF Editor was not opened because Apple could not verify it is free of malware, with the buttons Move to Trash and Done">
+
+**This is expected.** Macs show it for any downloaded app that Apple hasn't checked. This app is free and doesn't have a paid Apple signature, so you need to allow it yourself:
+
+1. Click **Done**. Don't click the blue **Move to Trash** button, because that deletes the app.
+2. Open the Apple menu at the top left of your screen, choose **System Settings**, then click **Privacy & Security** in the sidebar.
+3. Scroll down to **Security**. Next to the message about Local PDF Editor, click **Open Anyway**.
+4. If the warning appears again, click **Open Anyway**, then enter your Mac password or use Touch ID.
+
+The app then opens normally. You may need to do this again after you install an update.
+
+**Don't see "Open Anyway"?** Try to open the app again, click **Done**, and go straight back to **Privacy & Security**. The button is only there for about an hour after you try to open the app.
 
 Only do this for a copy you downloaded from this page. On a work Mac, your company may block apps like this one.
 
