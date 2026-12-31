@@ -143,6 +143,20 @@ await step('splits without overwriting', async () => {
     assert.equal(readdirSync(dir).filter(f => /^out p/.test(f)).length, n)
   }
 })
+await step('opens the download page in the browser, only when asked', async () => {
+  const opened = await app.evaluate(async ({ app, Menu, dialog, shell }) => {
+    const real = [dialog.showMessageBox, shell.openExternal]; const urls = []; const said = []
+    shell.openExternal = async u => { urls.push(u) }
+    for (const response of [1, 0]) {
+      dialog.showMessageBox = async (...a) => { said.push(a.at(-1).message); return { response } }
+      Menu.getApplicationMenu().getMenuItemById('latest').click(); await new Promise(resolve => setTimeout(resolve, 200))
+      urls.push(response)
+    }
+    ;[dialog.showMessageBox, shell.openExternal] = real
+    return { urls, right: said.length === 2 && said.every(s => s === `You have version ${app.getVersion()}`) }
+  })
+  assert.deepEqual(opened, { urls: [1, 'https://github.com/bijan86/local-pdf-editor/releases/latest', 0], right: true })
+})
 await step('network is blocked', async () => {
   const r = await app.evaluate(async ({ BrowserWindow, session }) => { const w = new BrowserWindow({ show: false }); try { await w.loadURL('https://registry.npmjs.org/'); return 'loaded' } catch (e) { return e.code } finally { w.destroy() } })
   assert.equal(r, 'ERR_BLOCKED_BY_CLIENT')

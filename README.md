@@ -26,6 +26,14 @@ This is expected the first time. The app is free and doesn't have a paid Apple s
 
 Only do this for a copy you downloaded from this page. On a work Mac, your company may block apps like this one.
 
+## How to update
+
+1. In the app, open the **Local PDF Editor** menu at the top left of your screen and choose **Get the Latest Version…** (added in version 1.2.0). It tells you which version you have and opens the download page in your web browser.
+2. If the page shows a newer version, download **Local-PDF-Editor-Mac.dmg**.
+3. Quit the app, open the file you downloaded, drag **Local PDF Editor** onto **Applications** and choose **Replace**.
+
+Your Mac may ask you to confirm with **Open Anyway** again. Your saved signature is kept. The app never goes online, so it can't tell you when there's a new version.
+
 ## What you can do with it
 
 - **Organize pages:** reorder, rotate, delete, split and combine PDFs, or add pages from pictures.

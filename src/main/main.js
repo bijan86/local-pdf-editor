@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session } from 'electron'
+import { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell } from 'electron'
 import { readFile, writeFile, rename, unlink } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -13,6 +13,7 @@ const VENDOR = {
 }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm' }
 const isMac = process.platform === 'darwin'
+const DOWNLOADS = 'https://github.com/bijan86/local-pdf-editor/releases/latest'
 const PDF = [{ name: 'PDF', extensions: ['pdf'] }]
 
 let win
@@ -114,11 +115,29 @@ const handlers = {
 }
 for (const [name, fn] of Object.entries(handlers)) ipcMain.handle(name, (_e, ...args) => fn(...args))
 
+// Only hands a fixed address to the web browser. The app itself never goes online, so it cannot check for updates.
+async function latestVersion () {
+  const options = {
+    type: 'info', buttons: ['Open Download Page', 'Cancel'], defaultId: 0, cancelId: 1,
+    message: `You have version ${app.getVersion()}`,
+    detail: 'The download page shows the newest version. It opens in your web browser, because this app never goes online.'
+  }
+  const { response } = await (win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options))
+  if (response !== 0) return
+  try { await shell.openExternal(DOWNLOADS) } catch { dialog.showErrorBox('Could not open your web browser', `Go to ${DOWNLOADS}`) }
+}
+
 function buildMenu () {
   const cmd = (label, id, accelerator) => ({ label, accelerator, click: () => win?.webContents.send('command', id) })
   const sep = { type: 'separator' }
+  const latest = { id: 'latest', label: 'Get the Latest Version…', click: latestVersion }
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(isMac ? [{ role: 'appMenu' }] : []),
+    ...(isMac
+      ? [{
+          label: app.name,
+          submenu: [{ role: 'about' }, latest, sep, { role: 'services' }, sep, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, sep, { role: 'quit' }]
+        }]
+      : []),
     {
       label: 'File',
       submenu: [cmd('Open…', 'open', 'CmdOrCtrl+O'), sep, cmd('Save', 'save', 'CmdOrCtrl+S'), cmd('Save As…', 'saveAs', 'CmdOrCtrl+Shift+S'), sep,
@@ -134,7 +153,8 @@ function buildMenu () {
       label: 'View',
       submenu: [cmd('Zoom In', 'zoomIn', 'CmdOrCtrl+='), cmd('Zoom Out', 'zoomOut', 'CmdOrCtrl+-'), cmd('Fit Width', 'fit', 'CmdOrCtrl+0'), sep, { role: 'togglefullscreen' }]
     },
-    { label: 'Tools', submenu: [cmd('Recognize Text (OCR)…', 'ocr'), cmd('Apply Redactions…', 'apply')] }
+    { label: 'Tools', submenu: [cmd('Recognize Text (OCR)…', 'ocr'), cmd('Apply Redactions…', 'apply')] },
+    ...(isMac ? [] : [{ label: 'Help', submenu: [latest] }])
   ]))
 }
 
