@@ -1,4 +1,5 @@
 import { openSignature } from './signature.js'
+import { FORMATS, format, parse, toInput, fromInput } from './date.js'
 import { recognize } from './ocr.js'
 import { $, el, toast, ask, askPassword, progress } from './ui.js'
 
@@ -39,7 +40,8 @@ let hitAt = -1
 let placing = null // image waiting to be placed
 let gen = 0 // bumped whenever pages are rebuilt, so late renders are dropped
 const style = {
-  text: { color: 0, size: 14, name: 'Size' }, highlight: { color: 4 }, draw: { color: 2, size: 2, name: 'Width' }, box: { color: 1, size: 2, name: 'Width' }
+  text: { color: 0, size: 14, name: 'Size' }, highlight: { color: 4 }, draw: { color: 2, size: 2, name: 'Width' }, box: { color: 1, size: 2, name: 'Width' },
+  date: { color: 0, size: 14, name: 'Size' }
 }
 
 // Runs an action, reports failures, and keeps clicks from overlapping.
@@ -197,6 +199,7 @@ function place (node, r) {
   Object.assign(node.style, { left: r[0] * scale + 'px', top: r[1] * scale + 'px', width: (r[2] - r[0]) * scale + 'px', height: (r[3] - r[1]) * scale + 'px' })
   return node
 }
+const dateFormat = () => localStorage.getItem('dateFormat') || 'mdy' // the last one chosen
 const bounds = q => [Math.min(q[0], q[4]), Math.min(q[1], q[3]), Math.max(q[2], q[6]), Math.max(q[5], q[7])]
 
 function paintOver (v) {
@@ -219,6 +222,11 @@ function item (v, a) {
     const del = el('button', { className: 'del', textContent: 'Delete' })
     del.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); removeSelected() }
     node.append(del)
+    if (a.type === 'FreeText' && parse(a.text, dateFormat())) {
+      const chg = el('button', { className: 'chg', textContent: 'Change date' })
+      chg.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); run(() => changeDate(v, a)) }
+      node.append(chg)
+    }
     if (a.resizable) node.append(el('div', { className: 'grip' }))
   }
   node.onpointerdown = e => {
@@ -305,6 +313,44 @@ function note (v, rect, a) {
   v.over.replaceChildren(t); t.focus()
 }
 
+// ---------- dates ----------
+// A one-line box for the text, moved in from the right and bottom edges of the page if needed.
+function dateRect (i, x, y, text, size) {
+  const ctx = el('canvas').getContext('2d'); ctx.font = `${size}px Helvetica, Arial, sans-serif`
+  const w = ctx.measureText(text).width + 8; const h = size * 1.2 + 6
+  const p = doc.info.pages[i]
+  x = Math.max(0, Math.min(x, p.w - w)); y = Math.max(0, Math.min(y, p.h - h))
+  return [x, y, x + w, y + h]
+}
+
+function addDate (v, at) {
+  const { size, color } = style.date
+  const text = format(new Date(), dateFormat())
+  const spec = { type: 'FreeText', rect: dateRect(v.i, at[0], at[1] - size * 0.6, text, size), text, size, color: COLORS[color].slice(1) }
+  run(async () => {
+    selected = { page: v.i, id: await edit('add', [v.i, spec], [v.i]) }; setTool('select')
+    toast('Added today’s date. Use “Change date” to pick another.')
+  })
+}
+
+async function changeDate (v, a) {
+  const was = parse(a.text, dateFormat()); if (!was) return
+  const day = el('input', { type: 'date', name: 'date', value: toInput(was.date) })
+  const pick = el('select', { name: 'format' }, ...FORMATS.map(([id]) => new Option('', id)))
+  pick.value = was.id
+  const show = () => { const d = fromInput(day.value) ?? was.date; for (const o of pick.options) o.textContent = format(d, o.value) }
+  day.oninput = show; show()
+  day.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#dialog').close('go') } }
+  const r = await ask('Change the date', '', [['cancel', 'Cancel'], ['go', 'Change date']], el('label', {}, 'Date', day), el('label', {}, 'Format', pick))
+  if (r.action !== 'go') return
+  const d = fromInput(r.date)
+  if (!d) throw new Error('Choose a date first.')
+  localStorage.setItem('dateFormat', r.format)
+  const text = format(d, r.format)
+  if (text !== a.text) await edit('change', [v.i, a.id, { text, rect: dateRect(v.i, a.rect[0], a.rect[1], text, a.size) }], [v.i])
+  else repaint()
+}
+
 // ---------- drawing on the page ----------
 $('#pages').addEventListener('pointerdown', e => {
   const over = e.target.closest('.over'); if (!over || e.button) return
@@ -317,6 +363,7 @@ $('#pages').addEventListener('pointerdown', e => {
   if (typing) return // The click only finishes the typing.
 
   if (tool === 'text') return note(v, [p[0], p[1] - style.text.size * 0.6])
+  if (tool === 'date') return addDate(v, p)
   if (tool === 'place') {
     const w = Math.min(placing.w, doc.info.pages[v.i].w * 0.8); const h = w * placing.h / placing.w
     const spec = { type: 'Stamp', image: placing.bytes, rect: [p[0] - w / 2, p[1] - h / 2, p[0] + w / 2, p[1] + h / 2] }
@@ -391,15 +438,15 @@ COLORS.forEach(([name, ...c], i) => {
 })
 $('#size').oninput = e => { const n = +e.target.value; if (n >= 1 && n <= 96 && style[tool]) style[tool].size = n }
 
-async function toPlace (bytes, maxWidth) {
+async function toPlace (bytes, maxWidth, maxHeight = Infinity) {
   const bmp = await createImageBitmap(new Blob([bytes]))
-  const w = Math.min(maxWidth, bmp.width * 0.75)
+  const w = Math.min(maxWidth, bmp.width * 0.75, maxHeight * bmp.width / bmp.height)
   placing = { bytes, w, h: w * bmp.height / bmp.width }
   setTool('place'); toast('Click on the page to place it')
 }
 const toolStart = {
   async image () { const [f] = await api.pick('image'); if (f) await toPlace(f.bytes, 260) },
-  async sign () { const png = await openSignature(api); if (png) await toPlace(png, 170) },
+  async sign () { const png = await openSignature(api); if (png) await toPlace(png, 170, 60) },
   async redact () { setTool('redact'); toast('Drag over what you want to remove, then apply') }
 }
 document.querySelectorAll('[data-tool]').forEach(b => { b.onclick = () => { const t = b.dataset.tool; toolStart[t] ? run(toolStart[t]) : setTool(t) } })

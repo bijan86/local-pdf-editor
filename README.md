@@ -30,7 +30,8 @@ Only do this for a copy you downloaded from this page. On a work Mac, your compa
 
 - **Organize pages:** reorder, rotate, delete, split and combine PDFs, or add pages from pictures.
 - **Mark up:** add text, highlights, drawings, boxes and images.
-- **Fill in forms** and **add a picture of your signature.**
+- **Fill in forms**, and **sign** by drawing your signature, typing your name, or using a picture.
+- **Add the date:** click where it goes to put in today’s date, then change it if you need another.
 - **Redact:** permanently remove private information. It deletes what's underneath instead of just covering it.
 - **Make scans searchable:** turn scanned pages into text you can search and copy (English only).
 
@@ -54,7 +55,7 @@ You need Node.js 22 or later.
     npm ci
     npm start            # run it
     npm test             # engine tests
-    npm run e2e          # drives the real app (needs Playwright; written for Linux and Windows)
+    npm run e2e          # drives the real app (needs Playwright)
     npm run dist:mac     # .dmg, on a Mac
     npm run dist:win     # installer and portable .exe, on Windows
     npm run dist:portable  # portable .exe only, also works on Linux

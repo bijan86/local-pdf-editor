@@ -3,6 +3,24 @@ import { ask, el } from './ui.js'
 const KEY = 'signature' // Kept in this app's local storage only, until the user forgets it.
 const toBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer())
 
+// Handwriting fonts already on the computer (Mac, then Windows), with a preview size that evens them out.
+const FONTS = [
+  ['"Snell Roundhand", "Segoe Script", cursive', 24], ['"Savoye LET", "Gabriola", cursive', 34, 8],
+  ['"Bradley Hand", "Ink Free", cursive', 21], ['"Brush Script MT", "Segoe Script", cursive', 27]
+]
+
+// The typed name on a transparent picture, cropped to the letters.
+function written (name, font) {
+  const out = el('canvas'); const ctx = out.getContext('2d'); const size = `200px ${font}`; const m = 20
+  ctx.font = size
+  const t = ctx.measureText(name)
+  out.width = Math.ceil(t.actualBoundingBoxLeft + t.actualBoundingBoxRight) + 2 * m
+  out.height = Math.ceil(t.actualBoundingBoxAscent + t.actualBoundingBoxDescent) + 2 * m
+  ctx.font = size; ctx.fillStyle = '#10206b' // Resizing a canvas resets these.
+  ctx.fillText(name, m + t.actualBoundingBoxLeft, m + t.actualBoundingBoxAscent)
+  return out.toDataURL('image/png')
+}
+
 // Returns PNG or JPEG bytes, or null.
 export async function openSignature (api) {
   const saved = localStorage.getItem(KEY)
@@ -17,8 +35,34 @@ export async function openSignature (api) {
   const pad = el('canvas', { id: 'pad' })
   const clear = el('button', { type: 'button', textContent: 'Clear' })
   const keep = el('input', { type: 'checkbox', name: 'keep' })
-  const answer = ask('Draw your signature', 'Use a mouse, trackpad or pen. You can also use a picture of it.', [['cancel', 'Cancel'], ['file', 'Use a picture…'], ['use', 'Use signature']],
-    pad, clear, el('label', {}, keep, 'Remember it on this computer'))
+  const typed = el('input', { type: 'text', id: 'sigName', name: 'typed', maxLength: 60, placeholder: 'Type your name', ariaLabel: 'Your name', autocomplete: 'off' })
+  let mode = 'draw'; let font = 0
+  const looks = FONTS.map(([family, size, drop = 0], i) => {
+    const b = el('button', { type: 'button', ariaLabel: `Style ${i + 1}` })
+    b.style.fontFamily = family; b.style.fontSize = size + 'px'; b.style.paddingTop = drop + 'px' // Savoye rides high.
+    b.onclick = () => { font = i; show() }
+    return b
+  })
+  const grid = el('div', { id: 'sigStyles', role: 'group', ariaLabel: 'Signature style' }, ...looks)
+  const drawing = el('div', {}, pad, clear)
+  const typing = el('div', { hidden: true }, typed, grid)
+  const tabs = [['draw', 'sigDraw', 'Draw'], ['type', 'sigType', 'Type']].map(([value, id, label]) => {
+    const b = el('button', { type: 'button', id, textContent: label })
+    b.onclick = () => { mode = value; show(); if (mode === 'type') typed.focus() }
+    return b
+  })
+  const tabRow = el('div', { className: 'tabs', role: 'group', ariaLabel: 'How to sign' }, ...tabs)
+  const show = () => {
+    drawing.hidden = mode !== 'draw'; typing.hidden = mode !== 'type'
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', (i === 0) === (mode === 'draw')))
+    looks.forEach((b, i) => { b.textContent = typed.value.trim() || 'Your name'; b.setAttribute('aria-pressed', i === font) })
+  }
+  typed.oninput = show
+  show()
+
+  const answer = ask('Add your signature', 'Draw it, or type your name. You can also use a picture of it.', [['cancel', 'Cancel'], ['file', 'Use a picture…'], ['use', 'Use signature']],
+    tabRow, drawing, typing, el('label', {}, keep, 'Remember it on this computer'))
+  drawing.closest('form').querySelector('menu button:last-child').focus() // Not the hidden name box.
   const ctx = pad.getContext('2d'); const k = 3
   pad.width = pad.clientWidth * k; pad.height = pad.clientHeight * k
   Object.assign(ctx, { lineWidth: 2.4 * k, lineCap: 'round', lineJoin: 'round', strokeStyle: '#10206b' })
@@ -36,10 +80,17 @@ export async function openSignature (api) {
   const a = await answer
   if (a.action === 'file') return (await api.pick('image'))[0]?.bytes ?? null
   if (a.action !== 'use') return null
-  if (!box) throw new Error('Draw a signature first.')
-  const m = 4 * k; const [x, y] = [box[0] - m, box[1] - m]; const [w, h] = [box[2] - box[0] + 2 * m, box[3] - box[1] + 2 * m]
-  const out = el('canvas', { width: w, height: h }); out.getContext('2d').drawImage(pad, -x, -y)
-  const url = out.toDataURL('image/png')
+  let url
+  if (mode === 'type') {
+    const name = typed.value.trim()
+    if (!name) throw new Error('Type your name first.')
+    url = written(name, FONTS[font][0])
+  } else {
+    if (!box) throw new Error('Draw a signature first.')
+    const m = 4 * k; const [x, y] = [box[0] - m, box[1] - m]; const [w, h] = [box[2] - box[0] + 2 * m, box[3] - box[1] + 2 * m]
+    const out = el('canvas', { width: w, height: h }); out.getContext('2d').drawImage(pad, -x, -y)
+    url = out.toDataURL('image/png')
+  }
   if (a.keep) localStorage.setItem(KEY, url)
   return toBytes(url)
 }

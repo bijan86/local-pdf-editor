@@ -22,10 +22,12 @@ header { background: var(--bar); border-bottom: 1px solid var(--line) }
 .grow { flex: 1 }
 #zoom { min-width: 56px; font-variant-numeric: tabular-nums }
 #find { display: flex; align-items: center; gap: 4px }
-input[type=search], input[type=number], input[type=password], dialog input[type=text] { background: light-dark(#fff, #1b1d1f); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px }
+input[type=search], input[type=number], input[type=password], dialog input[type=text], dialog input[type=date], dialog select { background: light-dark(#fff, #1b1d1f); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px }
 #query { width: 170px }
 #hits { color: var(--soft); font-variant-numeric: tabular-nums }
 #size { width: 58px }
+#sizeWrap { white-space: nowrap }
+@media (max-width: 1000px) { #tools button:not(#colors button) { padding-inline: 5px } #tools .sep { margin: 0 3px } } /* keeps one line at the narrowest window */
 #options, #colors { display: flex; align-items: center; gap: 6px }
 #colors button { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid #0004 }
 #colors button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--bar), 0 0 0 4px var(--accent); background: var(--c) !important }
@@ -46,14 +48,15 @@ aside { width: 196px; background: var(--bar); border-right: 1px solid var(--line
 .page > canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 .over { position: absolute; inset: 0; user-select: none }
 [data-mode=select] .over { cursor: text } [data-mode=highlight] .over { cursor: text }
-[data-mode=draw] .over, [data-mode=box] .over, [data-mode=redact] .over, [data-mode=place] .over, [data-mode=text] .over { cursor: crosshair }
+[data-mode=draw] .over, [data-mode=box] .over, [data-mode=redact] .over, [data-mode=place] .over, [data-mode=text] .over, [data-mode=date] .over { cursor: crosshair }
 .over > * { position: absolute }
 .quad { background: #3b8ad955; pointer-events: none } .quad.hit { background: #ffc40066 } .quad.current { background: #ff8a0099 }
 .rubber { border: 1.5px solid var(--accent); pointer-events: none } .rubber.redact { background: #0009; border-color: #000 }
 .annot { cursor: move } .annot:hover { outline: 1px dashed #0b6374 }
 .annot.sel { outline: 1.5px solid #0b6374 }
 .grip { position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; background: #fff; border: 2px solid #0b6374; border-radius: 50%; cursor: nwse-resize }
-.del { position: absolute; right: -4px; top: -32px; background: #b3261e !important; color: #fff; padding: 3px 9px; font-size: 12px }
+.del { position: absolute; right: -4px; top: -32px; width: 60px; background: #b3261e !important; color: #fff; padding: 3px 9px; font-size: 12px }
+.chg { position: absolute; right: 60px; top: -32px; background: #0b6374 !important; color: #fff; padding: 3px 9px; font-size: 12px }
 svg.live { inset: 0; width: 100%; height: 100%; pointer-events: none }
 .field { border: 0; margin: 0; padding: 0 2px; border-radius: 0; background: #3b8ad91f; color: transparent; font-family: Helvetica, Arial, sans-serif; resize: none }
 .field:hover { background: #3b8ad933 }
@@ -70,5 +73,12 @@ dialog label { display: flex; gap: 8px; margin: 10px 0; align-items: baseline } 
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 18px 0 0; padding: 0 }
 dialog menu button { border-color: var(--line) }
 #pad { width: 100%; height: 160px; background: #fff; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair }
+.tabs { display: flex; gap: 4px; margin-bottom: 10px }
+.tabs button { border-color: var(--line); min-width: 72px }
+#sigName { width: 100% }
+#sigStyles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px }
+/* Always ink on paper, so the chosen one is marked by its outline, not a filled background. */
+#sigStyles button { height: 56px; min-width: 0; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; background: #fff !important; color: #10206b; border: 1px solid var(--line); line-height: 1.6 }
+#sigStyles button[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) }
 progress { width: 100%; accent-color: var(--accent) }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none } }

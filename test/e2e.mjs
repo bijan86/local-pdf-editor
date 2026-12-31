@@ -45,6 +45,10 @@ const drag = async (i, a, b) => { // in points
   await win.mouse.move(box.x + (a[0] + b[0]) / 2 * k, box.y + (a[1] + b[1]) / 2 * k, { steps: 5 }); await win.mouse.move(box.x + b[0] * k, box.y + b[1] * k, { steps: 5 }); await win.mouse.up()
 }
 const out = path.join(dir, 'out.pdf')
+const mac = process.platform === 'darwin'
+const mod = mac ? 'Meta' : 'Control'
+const usDate = d => `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`
+const clickAt = async (i, x, y) => { await page(i).evaluate(n => n.scrollIntoView({ block: 'center' })); const b = await page(i).boundingBox(); await win.mouse.click(b.x + b.width * x, b.y + b.height * y) }
 
 await step('opens a file passed by the system', async () => { await win.waitForSelector('.field'); assert.equal(await win.locator('.page').count(), 3) })
 await step('fills a form field', async () => { await win.fill('.field', 'Jane Doe'); await win.keyboard.press('Enter'); await win.waitForSelector('#undo:enabled') })
@@ -68,9 +72,34 @@ await step('signs', async () => {
   await shot('sign'); await win.click('#dialog menu button:last-child'); await win.waitForSelector('body[data-mode=place]')
   const p = await page(0).boundingBox(); await win.mouse.click(p.x + p.width * 0.65, p.y + p.height * 0.36); await win.waitForSelector('.annot.sel .grip')
 })
+await step('types a signature', async () => {
+  await tool('sign'); await win.click('#sigType'); await win.fill('#sigName', 'Jane Doe')
+  await win.click('#sigStyles button:nth-child(2)'); await shot('typed')
+  await win.click('#dialog menu button:has-text("Use signature")'); await win.waitForSelector('body[data-mode=place]')
+  await clickAt(1, 0.5, 0.5); await win.waitForSelector('.annot.sel .grip')
+  const b = await win.locator('.annot.sel').boundingBox(); const k = await page(1).evaluate(n => n.offsetWidth) / 792
+  assert.ok(b.height / k <= 61 && b.width / k <= 171, `signature is ${b.width / k} x ${b.height / k}`)
+})
+await step('adds today’s date', async () => {
+  const before = usDate(new Date())
+  await tool('date'); await clickAt(1, 0.5, 0.7); await win.waitForSelector('.annot.sel .chg'); await toast('Added today’s date')
+  await win.click('.annot.sel .chg'); await win.waitForSelector('#dialog[open]')
+  const shown = await win.locator('#dialog select option:checked').textContent()
+  assert.ok([before, usDate(new Date())].includes(shown), shown)
+  await win.click('#dialog menu button:has-text("Cancel")')
+})
+await step('changes the date', async () => {
+  const [del, chg] = [await win.locator('.annot.sel .del').boundingBox(), await win.locator('.annot.sel .chg').boundingBox()]
+  assert.ok(chg.x + chg.width <= del.x && chg.height < 30, 'Change date sits left of Delete on one line')
+  await win.click('.annot.sel .chg'); await win.fill('#dialog input[type=date]', '2027-03-05')
+  await win.selectOption('#dialog select', 'long'); await shot('date-dialog'); await win.press('#dialog input[type=date]', 'Enter')
+  await win.waitForFunction(() => document.querySelector('#dialog:not([open])') && document.querySelector('.annot.sel .chg'))
+  await win.waitForTimeout(500); await shot('date')
+})
+await win.evaluate(() => { document.querySelector('#view').scrollTop = 0 })
 await shot('edit')
 await step('copies selected text', async () => {
-  await drag(0, [73, 88], [220, 88]); await win.waitForSelector('.quad'); await win.keyboard.press('Control+c'); await toast('Copied')
+  await drag(0, [73, 88], [220, 88]); await win.waitForSelector('.quad'); await win.keyboard.press(`${mod}+c`); await toast('Copied')
   assert.match(await app.evaluate(({ clipboard }) => clipboard.readText()), /Service Agreement/)
 })
 await step('recognizes the scanned page offline', async () => {
@@ -102,6 +131,9 @@ await step('saves a copy that contains the edits and not the redacted text', asy
   assert.ok(!/123-45|6789/.test(all)); assert.match(e.text(0), /thirty days/); assert.match(e.text(2), /Rotated/)
   assert.deepEqual(e.layer(1).annots.map(a => a.type).sort(), ['FreeText', 'Highlight', 'Ink', 'Square', 'Stamp'])
   assert.equal(e.layer(1).widgets[0].value, 'Jane Doe')
+  // The reorder step moved the scan first, so the rotated page is now page 3.
+  assert.deepEqual(e.layer(2).annots.map(a => a.type).sort(), ['FreeText', 'Stamp'])
+  assert.equal(e.layer(2).annots.find(a => a.type === 'FreeText').text, 'March 5, 2027')
   const raw = Buffer.from(new mupdf.PDFDocument(readFileSync(out)).saveToBuffer('decompress').asUint8Array()); assert.ok(!raw.includes('123-45'))
   writeFileSync(path.join(dir, 'p.png'), e.png(0, 1))
 })
@@ -119,6 +151,9 @@ await step('asks before losing changes', async () => {
   await win.click('[data-cmd=rotateRight]'); await win.waitForTimeout(300)
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => {})
   await win.waitForSelector('#dialog[open]'); assert.match(await win.textContent('#dialog h2'), /Save changes/)
-  const closed = app.waitForEvent('close'); await win.click('#dialog button:has-text("Don’t save")'); await closed
+  // On a Mac the app keeps running after its last window closes.
+  const closed = mac ? win.waitForEvent('close') : app.waitForEvent('close')
+  await win.click('#dialog button:has-text("Don’t save")'); await closed
+  if (mac) assert.equal(app.windows().length, 0)
 })
-assert.deepEqual(errors, []); console.log('no page errors'); process.exit(0)
+assert.deepEqual(errors, []); console.log('no page errors'); if (mac) app.process().kill('SIGKILL'); process.exit(0)
